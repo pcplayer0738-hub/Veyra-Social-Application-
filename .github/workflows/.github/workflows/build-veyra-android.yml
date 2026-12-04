@@ -1,0 +1,42 @@
+
+name: Build VEYRA Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "veyra-android.zip"
+      - ".github/workflows/build-veyra-android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract project
+        run: |
+          unzip -q veyra-android.zip -d android-source
+          test -f android-source/veyra-android/settings.gradle
+          test -f android-source/veyra-android/app/build.gradle
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.9"
+
+      - name: Build APK
+        run: gradle -p android-source/veyra-android assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: veyra-android-debug-apk
+          path: android-source/veyra-android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
